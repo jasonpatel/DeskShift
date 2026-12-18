@@ -285,7 +285,10 @@ function Sync-ProfileLaunchApp {
 
     Write-Host "Triggering post-switch application launch: $appTarget $appArgs" -ForegroundColor Cyan
     try {
-        if ($appArgs) {
+        # steam.exe -bigpicture only works on cold start; use steam://open/bigpicture when Steam is running (or via explorer.exe)
+        if ($appTarget -match 'steam\.exe$' -and $appArgs -match '-bigpicture') {
+            Start-Process -FilePath "explorer.exe" -ArgumentList "steam://open/bigpicture"
+        } elseif ($appArgs) {
             Start-Process -FilePath $appTarget -ArgumentList $appArgs
         } else {
             Start-Process -FilePath $appTarget
@@ -677,6 +680,50 @@ function Sync-ProfileDevices {
     }
 }
 
+# Helper to execute NativeEngine.exe display apply with timeout protection
+function Invoke-NativeDisplayLayout {
+    param(
+        [string]$LayoutJsonPath,
+        [int]$TimeoutMs = 4000
+    )
+
+    if (-not (Test-Path -LiteralPath $LayoutJsonPath)) {
+        return -2
+    }
+
+    Write-Host "Applying native Win32 CCD topology: $LayoutJsonPath" -ForegroundColor Cyan
+    $proc = Start-Process -FilePath $nativeEngine -ArgumentList @("display", "apply", "`"$LayoutJsonPath`"") -WorkingDirectory $profilesDir -WindowStyle Hidden -PassThru
+    $finishedInTime = $proc.WaitForExit($TimeoutMs)
+    if (-not $finishedInTime) {
+        Write-Warning "Display switch timed out after $($TimeoutMs / 1000)s. Terminating process to prevent session lock."
+        Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+        return -999
+    }
+    return $proc.ExitCode
+}
+
+# Helper to merge fallback profile overrides onto primary profile settings
+function Merge-FallbackProfileItem {
+    param($Primary, $Fallback)
+
+    $useFbDevices = ($Fallback.Devices -and $Fallback.Devices.PSObject.Properties.Count -gt 0)
+    $useFbAudio = ($Fallback.AudioDevice -and $Fallback.AudioDevice.Trim())
+    $useFbApp = ($Fallback.LaunchApp -and $Fallback.LaunchApp.Trim())
+    $useFbScales = ($Fallback.DisplayScales -and $Fallback.DisplayScales.PSObject.Properties.Count -gt 0)
+    $useFbWalls = ($Fallback.Wallpapers -and ([bool]$Fallback.Wallpapers.Enabled -or $Fallback.Wallpapers.Monitors -or $Fallback.Wallpapers.SpanImage))
+
+    return [PSCustomObject]@{
+        Name          = $Primary.Name
+        Label         = $Primary.Label
+        Devices       = if ($useFbDevices) { $Fallback.Devices } else { $Primary.Devices }
+        AudioDevice   = if ($useFbAudio) { $Fallback.AudioDevice } else { $Primary.AudioDevice }
+        LaunchApp     = if ($useFbApp) { $Fallback.LaunchApp } else { $Primary.LaunchApp }
+        LaunchAppArgs = if ($useFbApp) { $Fallback.LaunchAppArgs } else { $Primary.LaunchAppArgs }
+        DisplayScales = if ($useFbScales) { $Fallback.DisplayScales } else { $Primary.DisplayScales }
+        Wallpapers    = if ($useFbWalls) { $Fallback.Wallpapers } else { $Primary.Wallpapers }
+    }
+}
+
 # Function to execute a profile switch from embedded XmlConfig or File
 function Invoke-ProfileSwitch {
     param($ProfileItem, $NotifyIcon = $null)
@@ -708,7 +755,7 @@ function Invoke-ProfileSwitch {
     if (-not $isDeskProfile -and (Test-Path $tapoRunner)) {
         if ($hasPlugsToTurnOn) {
             Write-Host "Pre-syncing smart plugs for: $displayName..." -ForegroundColor Gray
-            $plugSync = Start-Process -FilePath "node.exe" -ArgumentList "`"$tapoRunner`" sync `"$displayName`"" -WorkingDirectory $profilesDir -WindowStyle Hidden -Wait -PassThru
+            Start-Process -FilePath "node.exe" -ArgumentList "`"$tapoRunner`" sync `"$displayName`"" -WorkingDirectory $profilesDir -WindowStyle Hidden -Wait | Out-Null
             Start-Sleep -Milliseconds $plugDelay
         } else {
             Start-Process -FilePath "node.exe" -ArgumentList "`"$tapoRunner`" sync `"$displayName`"" -WorkingDirectory $profilesDir -WindowStyle Hidden | Out-Null
@@ -717,31 +764,64 @@ function Invoke-ProfileSwitch {
 
     # 3. Apply display topology via NativeEngine.exe with timeout protection
     if ($hasNativeProfile) {
-        Write-Host "Applying native Win32 CCD topology: $nativeJson" -ForegroundColor Cyan
-        $proc = Start-Process -FilePath $nativeEngine -ArgumentList @("display", "apply", "`"$nativeJson`"") -WorkingDirectory $profilesDir -WindowStyle Hidden -PassThru
+        $exitCode = Invoke-NativeDisplayLayout -LayoutJsonPath $nativeJson -TimeoutMs $switchTimeout
     } else {
         # Fallback or capture on the fly if needed
         $proc = Start-Process -FilePath $nativeEngine -ArgumentList @("display", "query") -WorkingDirectory $profilesDir -WindowStyle Hidden -PassThru
+        $finishedInTime = $proc.WaitForExit($switchTimeout)
+        if (-not $finishedInTime) {
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            $exitCode = -999
+        } else {
+            $exitCode = $proc.ExitCode
+        }
     }
 
-    $finishedInTime = $proc.WaitForExit($switchTimeout)
-    if (-not $finishedInTime) {
-        Write-Warning "Display switch timed out after $($switchTimeout / 1000)s. Terminating process to prevent session lock."
-        Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-        $exitCode = -999
-    } else {
-        $exitCode = $proc.ExitCode
+    $liveCfg = Get-CurrentConfig
+    $effectiveItem = $ProfileItem
+    $balloonText = "Active: $displayName"
+
+    # 3b. Configurable Fallback Profile if primary topology fails (e.g. secondary display powered off)
+    if ($exitCode -ne 0 -and $ProfileItem.FallbackProfile -and $ProfileItem.FallbackProfile.Trim()) {
+        $fbName = $ProfileItem.FallbackProfile.Trim()
+        $fbJson = Join-Path $configDir "$fbName.native.json"
+        if (Test-Path -LiteralPath $fbJson) {
+            Write-Warning "Primary display topology '$displayName' failed (Exit code $exitCode). Attempting fallback '$fbName'..."
+            $fbItem = if ($liveCfg) { $liveCfg.Profiles | Where-Object { $_.Name -eq $fbName } | Select-Object -First 1 } else { $null }
+
+            if ($fbItem -and $fbItem.Plugs -and $fbItem.Plugs.PSObject.Properties.Count -gt 0 -and (Test-Path $tapoRunner)) {
+                $fbHasPlugsOn = $false
+                foreach ($pv in $fbItem.Plugs.PSObject.Properties.Value) {
+                    if ([bool]$pv) { $fbHasPlugsOn = $true; break }
+                }
+                if ($fbHasPlugsOn) {
+                    Start-Process -FilePath "node.exe" -ArgumentList "`"$tapoRunner`" sync `"$fbName`"" -WorkingDirectory $profilesDir -WindowStyle Hidden -Wait | Out-Null
+                    Start-Sleep -Milliseconds $plugDelay
+                }
+            }
+
+            $fbExitCode = Invoke-NativeDisplayLayout -LayoutJsonPath $fbJson -TimeoutMs $switchTimeout
+            if ($fbExitCode -eq 0) {
+                $exitCode = 0
+                if ($fbItem) {
+                    $effectiveItem = Merge-FallbackProfileItem -Primary $ProfileItem -Fallback $fbItem
+                }
+                $balloonText = "Active: $displayName (Fallback: $fbName)"
+            }
+        } else {
+            Write-Warning "Configured fallback profile '$fbName' has no captured layout at '$fbJson'."
+        }
     }
     
     # 4. Safety Gate: Only flip USB peripherals IF the display change succeeded!
     # If the monitor handshake or resolution change fails, DO NOT disable the user's controls.
     if ($exitCode -eq 0) {
-        $liveCfg = Get-CurrentConfig
-        Sync-ProfileDevices -ProfileItem $ProfileItem -LiveConfig $liveCfg
-        Sync-ProfileAudio -ProfileItem $ProfileItem
-        Sync-ProfileDisplayScales -ProfileItem $ProfileItem -AppRoot $profilesDir
-        Sync-ProfileWallpapers -ProfileItem $ProfileItem
-        Sync-ProfileLaunchApp -ProfileItem $ProfileItem
+        if (-not $liveCfg) { $liveCfg = Get-CurrentConfig }
+        Sync-ProfileDevices -ProfileItem $effectiveItem -LiveConfig $liveCfg
+        Sync-ProfileAudio -ProfileItem $effectiveItem
+        Sync-ProfileDisplayScales -ProfileItem $effectiveItem -AppRoot $profilesDir
+        Sync-ProfileWallpapers -ProfileItem $effectiveItem
+        Sync-ProfileLaunchApp -ProfileItem $effectiveItem
 
         # If switching away from single screen (e.g. to Dual, TV, Rig), reset single toggle state
         if ($displayName -notlike "*Single*") {
@@ -751,15 +831,17 @@ function Invoke-ProfileSwitch {
 
         if ($NotifyIcon) {
             $NotifyIcon.BalloonTipTitle = "Display Profile Swapped"
-            $NotifyIcon.BalloonTipText = "Active: $displayName"
+            $NotifyIcon.BalloonTipText = $balloonText
             $NotifyIcon.ShowBalloonTip(2000)
         }
+        return $true
     } else {
         $err = "Display switch failed (Exit code $exitCode) applying '$displayName'.`n`nUSB devices were NOT switched to prevent losing mouse/trackball control."
         Write-Error $err
         if ($NotifyIcon) {
             [System.Windows.Forms.MessageBox]::Show($err, "DeskShift Error", "OK", "Warning")
         }
+        return $false
     }
 }
 
@@ -808,22 +890,26 @@ function Invoke-ProfileToggle {
     }
 
     $targetProfileName = $cycle[$nextIndex]
-    [System.IO.File]::WriteAllText($stateFile, $nextIndex.ToString(), [System.Text.Encoding]::UTF8)
 
     $targetItem = $liveConfig.Profiles | Where-Object { $_.Name -eq $targetProfileName -or $_.Label -eq $targetProfileName } | Select-Object -First 1
     if ($targetItem) {
         Write-Host "Toggle Cycle [$($nextIndex + 1)/$($cycle.Count)]: Switching to '$($targetItem.Name)'" -ForegroundColor Cyan
-        Invoke-ProfileSwitch -ProfileItem $targetItem -NotifyIcon $NotifyIcon
+        $switched = Invoke-ProfileSwitch -ProfileItem $targetItem -NotifyIcon $NotifyIcon
+        if ($switched) {
+            [System.IO.File]::WriteAllText($stateFile, $nextIndex.ToString(), [System.Text.Encoding]::UTF8)
+        }
+        return $switched
     } else {
         $err = "Cycle target profile '$targetProfileName' not found in $ConfigFile"
         Write-Error $err
         if ($NotifyIcon) { [System.Windows.Forms.MessageBox]::Show($err, "Display Switcher Error", "OK", "Error") }
+        return $false
     }
 }
 
 function Invoke-SingleScreenToggle {
     param($NotifyIcon = $null)
-    Invoke-ProfileToggle -NotifyIcon $NotifyIcon
+    return (Invoke-ProfileToggle -NotifyIcon $NotifyIcon)
 }
 
 # Function to capture live displays into profiles.json
@@ -898,19 +984,19 @@ if ($List) {
 
 # 4. Handle CLI Direct Profile Argument or Toggle (e.g. for Loupedeck)
 if ($Single -or $Toggle -or ($ProfileName -and $ProfileName -match "^(single|toggle|desk\s*\(single)")) {
-    Invoke-SingleScreenToggle
-    exit 0
+    $ok = Invoke-SingleScreenToggle
+    if ($ok) { exit 0 } else { exit 1 }
 }
 
 if ($ProfileName) {
     $match = $initialConfig.Profiles | Where-Object { $_.Name -like "*$ProfileName*" -or $_.Label -like "*$ProfileName*" } | Select-Object -First 1
     if ($match) {
         if ($match.IsToggle) {
-            Invoke-ProfileToggle -ProfileItem $match
+            $ok = Invoke-ProfileToggle -ProfileItem $match
         } else {
-            Invoke-ProfileSwitch -ProfileItem $match
+            $ok = Invoke-ProfileSwitch -ProfileItem $match
         }
-        exit 0
+        if ($ok) { exit 0 } else { exit 1 }
     } else {
         Write-Error "No profile found matching '$ProfileName'. Use -List to view available profiles."
         exit 1

@@ -446,15 +446,15 @@ $matrixTopBar.Controls.Add($lblProfileSelect)
 
 $cmbProfiles = New-Object System.Windows.Forms.ComboBox
 $cmbProfiles.DropDownStyle = "DropDownList"
-$cmbProfiles.Location = New-Object System.Drawing.Point(58, 11)
-$cmbProfiles.Size = New-Object System.Drawing.Size(210, 25)
+$cmbProfiles.Location = New-Object System.Drawing.Point(55, 11)
+$cmbProfiles.Size = New-Object System.Drawing.Size(165, 25)
 $matrixTopBar.Controls.Add($cmbProfiles)
 
 $btnCaptureLayout = New-Object System.Windows.Forms.Button
 $btnCaptureLayout.Text = "Capture Layout"
 $btnCaptureLayout.Font = New-Object System.Drawing.Font("Segoe UI Semibold", 9.0, [System.Drawing.FontStyle]::Bold)
-$btnCaptureLayout.Location = New-Object System.Drawing.Point(275, 9)
-$btnCaptureLayout.Size = New-Object System.Drawing.Size(105, 30)
+$btnCaptureLayout.Location = New-Object System.Drawing.Point(226, 9)
+$btnCaptureLayout.Size = New-Object System.Drawing.Size(98, 30)
 $btnCaptureLayout.BackColor = [System.Drawing.Color]::FromArgb(59, 130, 246)
 $btnCaptureLayout.ForeColor = [System.Drawing.Color]::White
 $btnCaptureLayout.FlatStyle = "Flat"
@@ -464,8 +464,8 @@ $matrixTopBar.Controls.Add($btnCaptureLayout)
 $btnRenameProfile = New-Object System.Windows.Forms.Button
 $btnRenameProfile.Text = "Rename"
 $btnRenameProfile.Font = New-Object System.Drawing.Font("Segoe UI Semibold", 9.0, [System.Drawing.FontStyle]::Bold)
-$btnRenameProfile.Location = New-Object System.Drawing.Point(388, 9)
-$btnRenameProfile.Size = New-Object System.Drawing.Size(75, 30)
+$btnRenameProfile.Location = New-Object System.Drawing.Point(328, 9)
+$btnRenameProfile.Size = New-Object System.Drawing.Size(62, 30)
 $btnRenameProfile.BackColor = [System.Drawing.Color]::FromArgb(79, 70, 229)
 $btnRenameProfile.ForeColor = [System.Drawing.Color]::White
 $btnRenameProfile.FlatStyle = "Flat"
@@ -473,10 +473,10 @@ $btnRenameProfile.FlatAppearance.BorderSize = 0
 $matrixTopBar.Controls.Add($btnRenameProfile)
 
 $btnNewProfile = New-Object System.Windows.Forms.Button
-$btnNewProfile.Text = "+ New Profile"
+$btnNewProfile.Text = "+ New"
 $btnNewProfile.Font = New-Object System.Drawing.Font("Segoe UI Semibold", 9.0, [System.Drawing.FontStyle]::Bold)
-$btnNewProfile.Location = New-Object System.Drawing.Point(471, 9)
-$btnNewProfile.Size = New-Object System.Drawing.Size(100, 30)
+$btnNewProfile.Location = New-Object System.Drawing.Point(394, 9)
+$btnNewProfile.Size = New-Object System.Drawing.Size(62, 30)
 $btnNewProfile.BackColor = [System.Drawing.Color]::FromArgb(16, 185, 129)
 $btnNewProfile.ForeColor = [System.Drawing.Color]::White
 $btnNewProfile.FlatStyle = "Flat"
@@ -486,19 +486,30 @@ $matrixTopBar.Controls.Add($btnNewProfile)
 $btnConfigToggle = New-Object System.Windows.Forms.Button
 $btnConfigToggle.Text = "Toggle Cycle"
 $btnConfigToggle.Font = New-Object System.Drawing.Font("Segoe UI Semibold", 9.0, [System.Drawing.FontStyle]::Bold)
-$btnConfigToggle.Location = New-Object System.Drawing.Point(579, 9)
-$btnConfigToggle.Size = New-Object System.Drawing.Size(100, 30)
+$btnConfigToggle.Location = New-Object System.Drawing.Point(460, 9)
+$btnConfigToggle.Size = New-Object System.Drawing.Size(88, 30)
 $btnConfigToggle.BackColor = [System.Drawing.Color]::FromArgb(139, 92, 246)
 $btnConfigToggle.ForeColor = [System.Drawing.Color]::White
 $btnConfigToggle.FlatStyle = "Flat"
 $btnConfigToggle.FlatAppearance.BorderSize = 0
 $matrixTopBar.Controls.Add($btnConfigToggle)
 
+$btnConfigFallback = New-Object System.Windows.Forms.Button
+$btnConfigFallback.Text = "Fallback"
+$btnConfigFallback.Font = New-Object System.Drawing.Font("Segoe UI Semibold", 9.0, [System.Drawing.FontStyle]::Bold)
+$btnConfigFallback.Location = New-Object System.Drawing.Point(552, 9)
+$btnConfigFallback.Size = New-Object System.Drawing.Size(72, 30)
+$btnConfigFallback.BackColor = [System.Drawing.Color]::FromArgb(2, 132, 199)
+$btnConfigFallback.ForeColor = [System.Drawing.Color]::White
+$btnConfigFallback.FlatStyle = "Flat"
+$btnConfigFallback.FlatAppearance.BorderSize = 0
+$matrixTopBar.Controls.Add($btnConfigFallback)
+
 $btnManageOrder = New-Object System.Windows.Forms.Button
 $btnManageOrder.Text = "Menu & Lines"
 $btnManageOrder.Font = New-Object System.Drawing.Font("Segoe UI Semibold", 9.0, [System.Drawing.FontStyle]::Bold)
-$btnManageOrder.Location = New-Object System.Drawing.Point(687, 9)
-$btnManageOrder.Size = New-Object System.Drawing.Size(105, 30)
+$btnManageOrder.Location = New-Object System.Drawing.Point(628, 9)
+$btnManageOrder.Size = New-Object System.Drawing.Size(94, 30)
 $btnManageOrder.BackColor = [System.Drawing.Color]::FromArgb(14, 116, 144)
 $btnManageOrder.ForeColor = [System.Drawing.Color]::White
 $btnManageOrder.FlatStyle = "Flat"
@@ -506,10 +517,10 @@ $btnManageOrder.FlatAppearance.BorderSize = 0
 $matrixTopBar.Controls.Add($btnManageOrder)
 
 $btnAudioSelect = New-Object System.Windows.Forms.Button
-$btnAudioSelect.Text = "Audio Device"
+$btnAudioSelect.Text = "Audio"
 $btnAudioSelect.Font = New-Object System.Drawing.Font("Segoe UI Semibold", 9.0, [System.Drawing.FontStyle]::Bold)
-$btnAudioSelect.Location = New-Object System.Drawing.Point(800, 9)
-$btnAudioSelect.Size = New-Object System.Drawing.Size(95, 30)
+$btnAudioSelect.Location = New-Object System.Drawing.Point(726, 9)
+$btnAudioSelect.Size = New-Object System.Drawing.Size(62, 30)
 $btnAudioSelect.BackColor = [System.Drawing.Color]::FromArgb(217, 119, 6)
 $btnAudioSelect.ForeColor = [System.Drawing.Color]::White
 $btnAudioSelect.FlatStyle = "Flat"
@@ -519,8 +530,8 @@ $matrixTopBar.Controls.Add($btnAudioSelect)
 $btnAppSelect = New-Object System.Windows.Forms.Button
 $btnAppSelect.Text = "Launch App"
 $btnAppSelect.Font = New-Object System.Drawing.Font("Segoe UI Semibold", 9.0, [System.Drawing.FontStyle]::Bold)
-$btnAppSelect.Location = New-Object System.Drawing.Point(900, 9)
-$btnAppSelect.Size = New-Object System.Drawing.Size(95, 30)
+$btnAppSelect.Location = New-Object System.Drawing.Point(792, 9)
+$btnAppSelect.Size = New-Object System.Drawing.Size(86, 30)
 $btnAppSelect.BackColor = [System.Drawing.Color]::FromArgb(13, 148, 136)
 $btnAppSelect.ForeColor = [System.Drawing.Color]::White
 $btnAppSelect.FlatStyle = "Flat"
@@ -530,8 +541,8 @@ $matrixTopBar.Controls.Add($btnAppSelect)
 $btnWallpapers = New-Object System.Windows.Forms.Button
 $btnWallpapers.Text = "Wallpapers"
 $btnWallpapers.Font = New-Object System.Drawing.Font("Segoe UI Semibold", 9.0, [System.Drawing.FontStyle]::Bold)
-$btnWallpapers.Location = New-Object System.Drawing.Point(1000, 9)
-$btnWallpapers.Size = New-Object System.Drawing.Size(95, 30)
+$btnWallpapers.Location = New-Object System.Drawing.Point(882, 9)
+$btnWallpapers.Size = New-Object System.Drawing.Size(84, 30)
 $btnWallpapers.BackColor = [System.Drawing.Color]::FromArgb(225, 29, 72)
 $btnWallpapers.ForeColor = [System.Drawing.Color]::White
 $btnWallpapers.FlatStyle = "Flat"
@@ -541,8 +552,8 @@ $matrixTopBar.Controls.Add($btnWallpapers)
 $btnDeleteProfile = New-Object System.Windows.Forms.Button
 $btnDeleteProfile.Text = "Delete"
 $btnDeleteProfile.Font = New-Object System.Drawing.Font("Segoe UI", 9.0)
-$btnDeleteProfile.Location = New-Object System.Drawing.Point(1100, 9)
-$btnDeleteProfile.Size = New-Object System.Drawing.Size(65, 30)
+$btnDeleteProfile.Location = New-Object System.Drawing.Point(970, 9)
+$btnDeleteProfile.Size = New-Object System.Drawing.Size(62, 30)
 $btnDeleteProfile.BackColor = [System.Drawing.Color]::FromArgb(239, 68, 68)
 $btnDeleteProfile.ForeColor = [System.Drawing.Color]::White
 $btnDeleteProfile.FlatStyle = "Flat"
@@ -1743,6 +1754,56 @@ $btnCaptureLayout.add_Click({
         $subTargetName = $cmbCycle.SelectedItem.ToString()
         $targetFile = "$subTargetName.native.json"
         $targetProfName = $subTargetName
+    } elseif ($profObj -and $profObj.FallbackProfile -and $profObj.FallbackProfile.Trim()) {
+        $fbName = $profObj.FallbackProfile.Trim()
+        $fbPrompt = New-Object System.Windows.Forms.Form
+        $fbPrompt.Text = "Select Layout to Capture"
+        $fbPrompt.Size = New-Object System.Drawing.Size(400, 200)
+        $fbPrompt.StartPosition = "CenterParent"
+        $fbPrompt.FormBorderStyle = "FixedDialog"
+        $fbPrompt.MaximizeBox = $false
+        $fbPrompt.MinimizeBox = $false
+
+        $fLabel = New-Object System.Windows.Forms.Label
+        $fLabel.Text = "This profile has a fallback configured. Which layout are you capturing?"
+        $fLabel.Location = New-Object System.Drawing.Point(20, 15)
+        $fLabel.Size = New-Object System.Drawing.Size(350, 25)
+        $fbPrompt.Controls.Add($fLabel)
+
+        $cmbCapTarget = New-Object System.Windows.Forms.ComboBox
+        $cmbCapTarget.DropDownStyle = "DropDownList"
+        $cmbCapTarget.DisplayMember = "Display"
+        $cmbCapTarget.Location = New-Object System.Drawing.Point(20, 45)
+        $cmbCapTarget.Size = New-Object System.Drawing.Size(340, 25)
+        $cmbCapTarget.Items.Add([PSCustomObject]@{ Display = "Primary: $targetProfName"; Name = $targetProfName }) | Out-Null
+        $cmbCapTarget.Items.Add([PSCustomObject]@{ Display = "Fallback: $fbName"; Name = $fbName }) | Out-Null
+        $cmbCapTarget.SelectedIndex = 0
+        $fbPrompt.Controls.Add($cmbCapTarget)
+
+        $btnFOk = New-Object System.Windows.Forms.Button
+        $btnFOk.Text = "Capture Selected"
+        $btnFOk.DialogResult = [System.Windows.Forms.DialogResult]::OK
+        $btnFOk.Location = New-Object System.Drawing.Point(130, 95)
+        $btnFOk.Size = New-Object System.Drawing.Size(130, 30)
+        $btnFOk.BackColor = [System.Drawing.Color]::FromArgb(59, 130, 246)
+        $btnFOk.ForeColor = [System.Drawing.Color]::White
+        $btnFOk.FlatStyle = "Flat"
+        $fbPrompt.Controls.Add($btnFOk)
+
+        $btnFCancel = New-Object System.Windows.Forms.Button
+        $btnFCancel.Text = "Cancel"
+        $btnFCancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+        $btnFCancel.Location = New-Object System.Drawing.Point(270, 95)
+        $btnFCancel.Size = New-Object System.Drawing.Size(90, 30)
+        $fbPrompt.Controls.Add($btnFCancel)
+        $fbPrompt.AcceptButton = $btnFOk
+        $fbPrompt.CancelButton = $btnFCancel
+
+        if ($fbPrompt.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK -or -not $cmbCapTarget.SelectedItem) {
+            return
+        }
+        $targetProfName = $cmbCapTarget.SelectedItem.Name
+        $targetFile = "$targetProfName.native.json"
     }
 
     $outJsonPath = Join-Path $configDir $targetFile
@@ -2128,6 +2189,177 @@ $btnConfigToggle.add_Click({
     }
 })
 
+# Configure Fallback Profile Button Handler
+$btnConfigFallback.add_Click({
+    if (-not $cmbProfiles.SelectedItem) {
+        [System.Windows.Forms.MessageBox]::Show("Please select a profile from the dropdown first.", "No Profile Selected", "OK", "Warning")
+        return
+    }
+
+    $selItem = $cmbProfiles.SelectedItem
+    $targetProfName = if ($selItem.Name) { $selItem.Name } else { $selItem.ToString() }
+    $liveCfg = Get-LiveConfig
+    $profObj = $liveCfg.Profiles | Where-Object { $_.Name -eq $targetProfName } | Select-Object -First 1
+    if (-not $profObj) { return }
+
+    $currentFb = if ($profObj.FallbackProfile) { $profObj.FallbackProfile.Trim() } else { "" }
+
+    $dlgFb = New-Object System.Windows.Forms.Form
+    $dlgFb.Text = "Configure Fallback Profile - $targetProfName"
+    $dlgFb.Size = New-Object System.Drawing.Size(500, 320)
+    $dlgFb.StartPosition = "CenterParent"
+    $dlgFb.FormBorderStyle = "FixedDialog"
+    $dlgFb.MaximizeBox = $false
+    $dlgFb.MinimizeBox = $false
+
+    $chkEnableFb = New-Object System.Windows.Forms.CheckBox
+    $chkEnableFb.Text = "Enable automatic fallback layout if primary display topology fails"
+    $chkEnableFb.Checked = [bool]($currentFb -ne "")
+    $chkEnableFb.Font = New-Object System.Drawing.Font("Segoe UI Semibold", 9.5, [System.Drawing.FontStyle]::Bold)
+    $chkEnableFb.Location = New-Object System.Drawing.Point(20, 15)
+    $chkEnableFb.AutoSize = $true
+    $dlgFb.Controls.Add($chkEnableFb)
+
+    $pnlFbBody = New-Object System.Windows.Forms.Panel
+    $pnlFbBody.Location = New-Object System.Drawing.Point(20, 48)
+    $pnlFbBody.Size = New-Object System.Drawing.Size(450, 175)
+    $pnlFbBody.Enabled = $chkEnableFb.Checked
+    $dlgFb.Controls.Add($pnlFbBody)
+
+    $chkEnableFb.add_CheckedChanged({
+        $pnlFbBody.Enabled = $chkEnableFb.Checked
+    })
+
+    $radExistingFb = New-Object System.Windows.Forms.RadioButton
+    $radExistingFb.Text = "Use existing profile:"
+    $radExistingFb.Location = New-Object System.Drawing.Point(0, 5)
+    $radExistingFb.AutoSize = $true
+    $pnlFbBody.Controls.Add($radExistingFb)
+
+    $cmbFbProfiles = New-Object System.Windows.Forms.ComboBox
+    $cmbFbProfiles.DropDownStyle = "DropDownList"
+    $cmbFbProfiles.DisplayMember = "Display"
+    $cmbFbProfiles.Location = New-Object System.Drawing.Point(20, 30)
+    $cmbFbProfiles.Size = New-Object System.Drawing.Size(415, 25)
+    $selectedFbIdx = -1
+    foreach ($p in $liveCfg.Profiles) {
+        if ($p.Separator -or -not $p.Name -or $p.Name -eq $targetProfName) { continue }
+        $disp = if ($p.Hidden) { "$($p.Name) (Hidden)" } elseif ($p.Label -and $p.Label -ne $p.Name) { "$($p.Name) [$($p.Label)]" } else { $p.Name }
+        $idx = $cmbFbProfiles.Items.Add([PSCustomObject]@{ Display = $disp; Name = $p.Name })
+        if ($p.Name -eq $currentFb) { $selectedFbIdx = $idx }
+    }
+    if ($selectedFbIdx -ge 0) {
+        $cmbFbProfiles.SelectedIndex = $selectedFbIdx
+    } elseif ($cmbFbProfiles.Items.Count -gt 0) {
+        $cmbFbProfiles.SelectedIndex = 0
+    }
+    $pnlFbBody.Controls.Add($cmbFbProfiles)
+
+    $radNewFb = New-Object System.Windows.Forms.RadioButton
+    $radNewFb.Text = "Create new hidden fallback profile:"
+    $radNewFb.Location = New-Object System.Drawing.Point(0, 68)
+    $radNewFb.AutoSize = $true
+    $pnlFbBody.Controls.Add($radNewFb)
+
+    $txtNewFbName = New-Object System.Windows.Forms.TextBox
+    $txtNewFbName.Text = if ($currentFb -and $selectedFbIdx -lt 0) { $currentFb } else { "$targetProfName-Solo" }
+    $txtNewFbName.Location = New-Object System.Drawing.Point(20, 93)
+    $txtNewFbName.Size = New-Object System.Drawing.Size(415, 25)
+    $pnlFbBody.Controls.Add($txtNewFbName)
+
+    if ($selectedFbIdx -ge 0 -or ($cmbFbProfiles.Items.Count -gt 0 -and -not $currentFb)) {
+        $radExistingFb.Checked = ($selectedFbIdx -ge 0)
+        $radNewFb.Checked = ($selectedFbIdx -lt 0)
+    } else {
+        $radNewFb.Checked = $true
+    }
+    if ($cmbFbProfiles.Items.Count -eq 0) {
+        $radExistingFb.Enabled = $false
+        $radNewFb.Checked = $true
+    }
+
+    $cmbFbProfiles.Enabled = $radExistingFb.Checked
+    $txtNewFbName.Enabled = $radNewFb.Checked
+    $radExistingFb.add_CheckedChanged({
+        $cmbFbProfiles.Enabled = $radExistingFb.Checked
+        $txtNewFbName.Enabled = $radNewFb.Checked
+    })
+    $radNewFb.add_CheckedChanged({
+        $cmbFbProfiles.Enabled = $radExistingFb.Checked
+        $txtNewFbName.Enabled = $radNewFb.Checked
+    })
+
+    $lblFbNote = New-Object System.Windows.Forms.Label
+    $lblFbNote.Text = "Fallback inherits Audio, USB Devices, Wallpapers, and Launch App from '$targetProfName' unless overridden on the fallback profile."
+    $lblFbNote.ForeColor = [System.Drawing.Color]::FromArgb(71, 85, 105)
+    $lblFbNote.Location = New-Object System.Drawing.Point(0, 128)
+    $lblFbNote.Size = New-Object System.Drawing.Size(440, 40)
+    $pnlFbBody.Controls.Add($lblFbNote)
+
+    $btnSaveFb = New-Object System.Windows.Forms.Button
+    $btnSaveFb.Text = "Save Fallback"
+    $btnSaveFb.DialogResult = [System.Windows.Forms.DialogResult]::OK
+    $btnSaveFb.Location = New-Object System.Drawing.Point(235, 235)
+    $btnSaveFb.Size = New-Object System.Drawing.Size(125, 32)
+    $btnSaveFb.BackColor = [System.Drawing.Color]::FromArgb(2, 132, 199)
+    $btnSaveFb.ForeColor = [System.Drawing.Color]::White
+    $btnSaveFb.FlatStyle = "Flat"
+    $dlgFb.Controls.Add($btnSaveFb)
+
+    $btnCancelFb = New-Object System.Windows.Forms.Button
+    $btnCancelFb.Text = "Cancel"
+    $btnCancelFb.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+    $btnCancelFb.Location = New-Object System.Drawing.Point(370, 235)
+    $btnCancelFb.Size = New-Object System.Drawing.Size(95, 32)
+    $dlgFb.Controls.Add($btnCancelFb)
+    $dlgFb.AcceptButton = $btnSaveFb
+    $dlgFb.CancelButton = $btnCancelFb
+
+    if ($dlgFb.ShowDialog($form) -eq [System.Windows.Forms.DialogResult]::OK) {
+        $chosenFb = ""
+        if ($chkEnableFb.Checked) {
+            if ($radExistingFb.Checked -and $cmbFbProfiles.SelectedItem) {
+                $chosenFb = $cmbFbProfiles.SelectedItem.Name
+            } else {
+                $chosenFb = $txtNewFbName.Text.Trim()
+                if (-not $chosenFb -or $chosenFb -eq $targetProfName) {
+                    [System.Windows.Forms.MessageBox]::Show("Please enter a valid fallback profile name different from '$targetProfName'.", "Invalid Name", "OK", "Warning")
+                    return
+                }
+                if (-not ($liveCfg.Profiles | Where-Object { $_.Name -eq $chosenFb })) {
+                    $fbProf = [PSCustomObject]@{
+                        Name    = $chosenFb
+                        Label   = $chosenFb
+                        Hidden  = $true
+                        Devices = (New-Object PSObject)
+                        Plugs   = (New-Object PSObject)
+                    }
+                    $liveCfg.Profiles += $fbProf
+                }
+            }
+        }
+
+        if ($profObj.PSObject.Properties["FallbackProfile"]) {
+            $profObj.FallbackProfile = $chosenFb
+        } else {
+            $profObj | Add-Member -MemberType NoteProperty -Name "FallbackProfile" -Value $chosenFb
+        }
+
+        Save-LiveConfig -cfg $liveCfg
+        & $refreshMatrixGrid
+
+        if ($chosenFb) {
+            $fbLayoutFile = Join-Path $configDir "$chosenFb.native.json"
+            $capHint = if (-not (Test-Path -LiteralPath $fbLayoutFile)) {
+                "`n`nNext: switch to the fallback monitor layout and click 'Capture Layout' for '$targetProfName' (choose Fallback: $chosenFb)."
+            } else { "" }
+            [System.Windows.Forms.MessageBox]::Show("Fallback for '$targetProfName' set to '$chosenFb'.$capHint", "Fallback Saved", "OK", "Information")
+        } else {
+            [System.Windows.Forms.MessageBox]::Show("Fallback disabled for '$targetProfName'.", "Fallback Saved", "OK", "Information")
+        }
+    }
+})
+
 # Rename Selected Profile Button Handler
 $btnRenameProfile.add_Click({
     if (-not $cmbProfiles.SelectedItem) {
@@ -2216,7 +2448,7 @@ $btnRenameProfile.add_Click({
                 Move-Item -LiteralPath $oldJson -Destination $newJson -Force -ErrorAction SilentlyContinue
             }
 
-            # Update references in any ToggleCycle lists across all profiles
+            # Update references in any ToggleCycle lists or FallbackProfile across all profiles
             foreach ($p in $liveCfg.Profiles) {
                 if ($p.ToggleCycle) {
                     $tc = @($p.ToggleCycle)
@@ -2224,6 +2456,9 @@ $btnRenameProfile.add_Click({
                         if ($tc[$k] -eq $oldName) { $tc[$k] = $newName }
                     }
                     $p.ToggleCycle = $tc
+                }
+                if ($p.FallbackProfile -and $p.FallbackProfile -eq $oldName) {
+                    $p.FallbackProfile = $newName
                 }
             }
         }

@@ -154,6 +154,27 @@ function runDisplaySwitch(profileArg) {
     });
 }
 
+// Launch Steam Big Picture Mode on the active display (works whether Steam is running or closed)
+function launchSteamBigPicture() {
+    return new Promise((resolve) => {
+        try {
+            // explorer.exe delegates to the non-elevated desktop shell and switches an already-running
+            // Steam instance into Big Picture Mode (steam.exe -bigpicture only works on cold start).
+            const child = spawn('explorer.exe', ['steam://open/bigpicture'], {
+                detached: true,
+                stdio: 'ignore',
+                windowsHide: true
+            });
+            child.on('error', (err) => console.error('Steam URI launch error:', err.message));
+            child.unref();
+            console.log('Triggered Steam Big Picture via explorer.exe steam://open/bigpicture');
+            resolve({ success: true, uri: 'steam://open/bigpicture' });
+        } catch (err) {
+            resolve({ success: false, error: err.message });
+        }
+    });
+}
+
 // Sync smart plugs for profile
 async function syncSmartPlugsForProfile(profileName, config) {
     if (!config.SmartPlugs) return;
@@ -216,7 +237,13 @@ function renderDashboard(config) {
             --text-dim: #94a3b8;
             --success: #10b981;
         }
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
         body {
             margin: 0;
             padding: env(safe-area-inset-top, 20px) 16px env(safe-area-inset-bottom, 20px);
@@ -236,6 +263,17 @@ function renderDashboard(config) {
         }
         h1 { margin: 0; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.5px; }
         .sub { font-size: 0.85rem; color: var(--text-dim); margin-top: 4px; }
+        .hold-hint {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            color: var(--accent);
+            font-size: 0.76rem;
+            font-weight: 600;
+        }
         .grid {
             width: 100%;
             max-width: 500px;
@@ -243,6 +281,30 @@ function renderDashboard(config) {
             grid-template-columns: repeat(2, 1fr);
             gap: 14px;
             margin-bottom: 24px;
+        }
+        .holdable {
+            position: relative;
+            overflow: hidden;
+            touch-action: pan-y;
+        }
+        .hold-fill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 0%;
+            background: rgba(56, 189, 248, 0.28);
+            pointer-events: none;
+            transition: none;
+            z-index: 0;
+        }
+        .holdable.holding .hold-fill {
+            width: 100%;
+            transition: width 1s linear;
+        }
+        .holdable > *:not(.hold-fill) {
+            position: relative;
+            z-index: 1;
         }
         .btn {
             background: var(--card-bg);
@@ -263,12 +325,53 @@ function renderDashboard(config) {
             text-align: center;
             line-height: 1.25;
         }
-        .btn:active {
-            transform: scale(0.96);
-            filter: brightness(1.2);
+        .btn.holding {
+            transform: scale(0.97);
+            filter: brightness(1.15);
         }
         .btn .icon {
             font-size: 2.2rem;
+        }
+        .actions-list {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 24px;
+        }
+        .action-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #1e293b 0%, #172554 100%);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            border-radius: 14px;
+            padding: 15px 18px;
+            color: var(--text);
+            font-size: 1.0rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+            transition: transform 0.1s ease, filter 0.15s ease;
+        }
+        .action-btn.holding {
+            transform: scale(0.98);
+            filter: brightness(1.18);
+        }
+        .action-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .action-icon {
+            font-size: 1.5rem;
+        }
+        .action-sub {
+            font-size: 0.78rem;
+            color: var(--text-dim);
+            font-weight: 500;
         }
         
         .section-title {
@@ -353,18 +456,33 @@ function renderDashboard(config) {
     <div class="header">
         <h1>DeskShift Remote</h1>
         <div class="sub">RTX 5080 • Display & Hardware Remote</div>
+        <div class="hold-hint">Press &amp; hold any button for 1s to activate</div>
     </div>
 
     <div class="grid">
         ${webProfiles.map(p => {
             const st = getProfileStyle(p);
             const title = p.Label || p.Name;
+            const safeName = p.Name.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
             return `
-            <button class="btn" style="border-left: 4px solid ${st.color};" onclick="switchProfile('${p.Name.replace(/'/g, "\\'")}')">
+            <button class="btn holdable" style="border-left: 4px solid ${st.color};" data-action="profile" data-profile="${safeName}">
+                <span class="hold-fill" style="background: ${st.color}44;"></span>
                 <span class="icon">${st.icon}</span>
                 <span>${title}</span>
             </button>`;
         }).join('')}
+    </div>
+
+    <div class="section-title">Quick Launch</div>
+    <div class="actions-list">
+        <button class="action-btn holdable" data-action="bigpicture">
+            <span class="hold-fill"></span>
+            <span class="action-left">
+                <span class="action-icon">🎮</span>
+                <span>Steam Big Picture Mode</span>
+            </span>
+            <span class="action-sub">Hold 1s</span>
+        </button>
     </div>
 
     <div class="section-title">Smart Power Controls</div>
@@ -373,6 +491,7 @@ function renderDashboard(config) {
             const isKasa = (plug.Type || '').toLowerCase().includes('kasa');
             const badgeClass = isKasa ? 'badge-kasa' : 'badge-tapo';
             const typeLabel = isKasa ? 'Kasa' : 'Tapo';
+            const safeKey = key.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
             return `
             <div class="plug-item">
                 <div class="plug-info">
@@ -383,8 +502,14 @@ function renderDashboard(config) {
                     </span>
                 </div>
                 <div class="plug-actions">
-                    <button class="plug-btn plug-btn-on" onclick="togglePlug('${key}', 'on')">ON</button>
-                    <button class="plug-btn plug-btn-off" onclick="togglePlug('${key}', 'off')">OFF</button>
+                    <button class="plug-btn plug-btn-on holdable" data-action="plug" data-plug="${safeKey}" data-state="on">
+                        <span class="hold-fill" style="background: rgba(16, 185, 129, 0.45);"></span>
+                        <span>ON</span>
+                    </button>
+                    <button class="plug-btn plug-btn-off holdable" data-action="plug" data-plug="${safeKey}" data-state="off">
+                        <span class="hold-fill" style="background: rgba(148, 163, 184, 0.4);"></span>
+                        <span>OFF</span>
+                    </button>
                 </div>
             </div>`;
         }).join('')}
@@ -393,12 +518,14 @@ function renderDashboard(config) {
     <div id="toast"></div>
 
     <script>
+        let toastTimer = null;
         function showToast(msg, isSuccess = true) {
             const t = document.getElementById('toast');
             t.innerText = msg;
             t.style.borderColor = isSuccess ? '#10b981' : '#ef4444';
             t.classList.add('show');
-            setTimeout(() => t.classList.remove('show'), 2500);
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
         }
 
         async function switchProfile(name) {
@@ -416,6 +543,21 @@ function renderDashboard(config) {
             }
         }
 
+        async function launchBigPicture() {
+            showToast('Launching Steam Big Picture...');
+            try {
+                const res = await fetch('/api/action/steam-bigpicture', { method: 'POST' });
+                const data = await res.json();
+                if (data.success) {
+                    showToast('Steam Big Picture launched!');
+                } else {
+                    showToast('Launch failed: ' + (data.error || 'Unknown'), false);
+                }
+            } catch (err) {
+                showToast('Network error launching Steam', false);
+            }
+        }
+
         async function togglePlug(key, state) {
             showToast('Turning ' + key + ' ' + state.toUpperCase() + '...');
             try {
@@ -430,6 +572,72 @@ function renderDashboard(config) {
                 showToast('Network error toggling plug', false);
             }
         }
+
+        function triggerHoldAction(btn) {
+            const action = btn.dataset.action;
+            if (action === 'profile') {
+                switchProfile(btn.dataset.profile);
+            } else if (action === 'bigpicture') {
+                launchBigPicture();
+            } else if (action === 'plug') {
+                togglePlug(btn.dataset.plug, btn.dataset.state);
+            }
+        }
+
+        // 1-second Press & Hold guard to prevent accidental taps while holding/scrolling on phone
+        const HOLD_DURATION_MS = 1000;
+        document.querySelectorAll('.holdable').forEach((btn) => {
+            let holdTimer = null;
+            let startX = 0;
+            let startY = 0;
+            let moved = false;
+            let fired = false;
+            let startTime = 0;
+
+            function cancelHold(showHint) {
+                if (holdTimer) {
+                    clearTimeout(holdTimer);
+                    holdTimer = null;
+                }
+                btn.classList.remove('holding');
+                if (showHint && !fired && !moved && (Date.now() - startTime) < HOLD_DURATION_MS) {
+                    showToast('Hold for 1s to activate', false);
+                }
+            }
+
+            btn.addEventListener('pointerdown', (e) => {
+                if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+                cancelHold(false);
+                startX = e.clientX;
+                startY = e.clientY;
+                moved = false;
+                fired = false;
+                startTime = Date.now();
+                // Force reflow so fill animation restarts cleanly from 0%
+                void btn.offsetWidth;
+                btn.classList.add('holding');
+                holdTimer = setTimeout(() => {
+                    holdTimer = null;
+                    fired = true;
+                    btn.classList.remove('holding');
+                    if (navigator.vibrate) navigator.vibrate(30);
+                    triggerHoldAction(btn);
+                }, HOLD_DURATION_MS);
+            });
+
+            btn.addEventListener('pointermove', (e) => {
+                if (!holdTimer) return;
+                if (Math.hypot(e.clientX - startX, e.clientY - startY) > 10) {
+                    moved = true;
+                    cancelHold(false);
+                }
+            });
+
+            btn.addEventListener('pointerup', () => cancelHold(true));
+            btn.addEventListener('pointercancel', () => cancelHold(false));
+            btn.addEventListener('pointerleave', () => cancelHold(false));
+            btn.addEventListener('contextmenu', (e) => e.preventDefault());
+        });
     </script>
 </body>
 </html>`;
@@ -557,6 +765,19 @@ async function handleRequest(req, res, proto) {
         }
 
         const result = await setPlugState(plugKey, plug, state, cfg.TapoCredentials);
+        res.writeHead(result.success ? 200 : 500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(result));
+        return;
+    }
+
+    // API: Launch Steam Big Picture Mode on current active display
+    if (pathname === '/api/action/steam-bigpicture') {
+        if (req.method !== 'POST') {
+            res.writeHead(405, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: false, error: 'Method not allowed; use POST' }));
+            return;
+        }
+        const result = await launchSteamBigPicture();
         res.writeHead(result.success ? 200 : 500, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(result));
         return;

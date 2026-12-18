@@ -391,6 +391,68 @@ namespace NativeDisplay {
             return snapshot;
         }
 
+        private static string LuidKey(LUID luid) {
+            return luid.HighPart + ":" + luid.LowPart;
+        }
+
+        private static void RemapAdapterLuids(DisplayConfigPathInfo[] paths, DisplayConfigModeInfo[] modes) {
+            uint pathCount = 0;
+            uint modeCount = 0;
+            if (DisplayApi.GetDisplayConfigBufferSizes(QueryDisplayFlags.AllPaths, out pathCount, out modeCount) != StatusCode.Success || pathCount == 0) {
+                return;
+            }
+
+            DisplayConfigPathInfo[] livePaths = new DisplayConfigPathInfo[pathCount];
+            DisplayConfigModeInfo[] liveModes = new DisplayConfigModeInfo[modeCount];
+            if (DisplayApi.QueryDisplayConfig(QueryDisplayFlags.AllPaths, ref pathCount, livePaths, ref modeCount, liveModes, IntPtr.Zero) != StatusCode.Success) {
+                return;
+            }
+
+            Dictionary<uint, LUID> targetToLuid = new Dictionary<uint, LUID>();
+            LUID fallbackLuid = livePaths[0].targetInfo.adapterId;
+            bool foundActive = false;
+
+            for (int i = 0; i < pathCount; i++) {
+                var lp = livePaths[i];
+                bool isActive = (lp.flags & 1) != 0;
+                if (isActive && !foundActive) {
+                    fallbackLuid = lp.targetInfo.adapterId;
+                    foundActive = true;
+                }
+                if (!targetToLuid.ContainsKey(lp.targetInfo.id) || lp.targetInfo.targetAvailable || isActive) {
+                    targetToLuid[lp.targetInfo.id] = lp.targetInfo.adapterId;
+                }
+            }
+
+            Dictionary<string, LUID> oldLuidToLive = new Dictionary<string, LUID>();
+            for (int i = 0; i < paths.Length; i++) {
+                string key = LuidKey(paths[i].targetInfo.adapterId);
+                LUID matched;
+                if (!oldLuidToLive.ContainsKey(key) && targetToLuid.TryGetValue(paths[i].targetInfo.id, out matched)) {
+                    oldLuidToLive[key] = matched;
+                }
+            }
+
+            for (int i = 0; i < paths.Length; i++) {
+                LUID targetLuid;
+                if (!targetToLuid.TryGetValue(paths[i].targetInfo.id, out targetLuid)) {
+                    if (!oldLuidToLive.TryGetValue(LuidKey(paths[i].targetInfo.adapterId), out targetLuid)) {
+                        targetLuid = fallbackLuid;
+                    }
+                }
+                paths[i].sourceInfo.adapterId = targetLuid;
+                paths[i].targetInfo.adapterId = targetLuid;
+            }
+
+            for (int i = 0; i < modes.Length; i++) {
+                LUID modeLuid;
+                if (!oldLuidToLive.TryGetValue(LuidKey(modes[i].adapterId), out modeLuid)) {
+                    modeLuid = fallbackLuid;
+                }
+                modes[i].adapterId = modeLuid;
+            }
+        }
+
         public static StatusCode ApplyLayout(DisplayLayoutSnapshot snapshot) {
             if (string.IsNullOrEmpty(snapshot.RawPathsBase64) || string.IsNullOrEmpty(snapshot.RawModesBase64)) {
                 throw new ArgumentException("Snapshot does not contain raw Win32 CCD buffer payloads.");
@@ -398,6 +460,9 @@ namespace NativeDisplay {
 
             DisplayConfigPathInfo[] paths = Base64ToStructArray<DisplayConfigPathInfo>(snapshot.RawPathsBase64, snapshot.PathCount);
             DisplayConfigModeInfo[] modes = Base64ToStructArray<DisplayConfigModeInfo>(snapshot.RawModesBase64, snapshot.ModeCount);
+
+            // Adapter LUIDs change across reboots and driver updates; remap saved paths/modes to the live adapter LUID.
+            RemapAdapterLuids(paths, modes);
 
             SetDisplayConfigFlags flags = SetDisplayConfigFlags.Apply |
                                           SetDisplayConfigFlags.AllowChanges |
